@@ -26,10 +26,15 @@ public class PlaylistSongServiceImpl implements PlaylistSongService {
     public PlaylistSong addSong(PlaylistSongDTO ps) {
         PlaylistSong playlistSong = new PlaylistSong();
         playlistSong.setAddedAt(LocalDateTime.now());
-        Playlist playlist = playlistRepo.findById(ps.getPlaylistId()).orElse(null);
+        Playlist playlist = playlistRepo.findById(ps.getPlaylistId())
+                .orElseThrow(() -> new IllegalArgumentException("Playlist not found."));
         playlistSong.setPlaylist(playlist);
-        Song song = songRepo.findById(ps.getSongId()).orElse(null);
+        Song song = songRepo.findById(ps.getSongId())
+                .orElseThrow(() -> new IllegalArgumentException("Song not found."));
         playlistSong.setSong(song);
+        playlistSong.setPosition(repo.findFirstByPlaylistIdOrderByPositionDesc(playlist.getId())
+                .map(item -> item.getPosition() + 1)
+                .orElse(0));
         return repo.save(playlistSong);
     }
 

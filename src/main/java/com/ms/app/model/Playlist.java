@@ -16,8 +16,11 @@ public class Playlist {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String name;
+    @Column(columnDefinition = "text")
     private String description;
+    @Column(name = "cover_url", length = 500)
     private String coverUrl;
+    @Column(name = "wallpaper_url", length = 500)
     private String wallpaperUrl;
     private Boolean isPublic;
     private LocalDateTime createdAt;

@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-@Table(name = "artist")
+@Table(name = "artists")
 @Getter
 @Setter
 public class Artist {
@@ -17,7 +17,9 @@ public class Artist {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String name;
+    @Column(columnDefinition = "text")
     private String bio;
+    @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
     private LocalDateTime createdAt;
 }

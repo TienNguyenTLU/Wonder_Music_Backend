@@ -12,10 +12,13 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String username;
+    @Column(length = 255)
     private String email;
+    @Column(name = "display_name")
     private String displayname;
+    @Column(name = "password_hash", length = 255)
     private String password;
-    private String role;
+    @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
     private LocalDateTime createdAt;
 }

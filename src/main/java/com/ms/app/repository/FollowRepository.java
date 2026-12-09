@@ -6,6 +6,6 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 public interface FollowRepository extends JpaRepository<Follow, Long> {
-        List<Follow> findByArtistId(Long artistId);
+        List<Follow> findByTargetTypeAndTargetId(String targetType, Long targetId);
         List<Follow> findByUserId(Long userId);
 }

@@ -1,6 +1,8 @@
 package com.ms.app.model;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
@@ -13,19 +15,58 @@ public class Song {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String title;
+    @Column(columnDefinition = "text")
     private String description;
+    @Column(name = "file_url", length = 500)
     private String fileUrl;
+    @Column(name = "cover_url", length = 500)
     private String coverUrl;
-    private Double duration;
+    private Integer duration;
     private String status;
     private LocalDateTime createdAt;
     @ManyToOne
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "uploader_user_id")
     private User user;
-    @ManyToOne
-    @JoinColumn(name = "artist_id")
-    private Artist artist;
-    @ManyToOne
-    @JoinColumn(name = "genre_id")
-    private Genre genre;
+    @OneToMany(mappedBy = "song", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("orderIndex ASC")
+    @JsonIgnore
+    private List<SongArtist> songArtists = new ArrayList<>();
+    @OneToMany(mappedBy = "song", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
+    @JsonIgnore
+    private List<SongGenre> songGenres = new ArrayList<>();
+
+    @Transient
+    public Artist getArtist() {
+        return songArtists.isEmpty() ? null : songArtists.get(0).getArtist();
+    }
+
+    @Transient
+    public void setArtist(Artist artist) {
+        songArtists.clear();
+        if (artist != null) {
+            SongArtist songArtist = new SongArtist();
+            songArtist.setSong(this);
+            songArtist.setArtist(artist);
+            songArtist.setRole("PRIMARY");
+            songArtist.setOrderIndex(0);
+            songArtists.add(songArtist);
+        }
+    }
+
+    @Transient
+    public Genre getGenre() {
+        return songGenres.isEmpty() ? null : songGenres.get(0).getGenre();
+    }
+
+    @Transient
+    public void setGenre(Genre genre) {
+        songGenres.clear();
+        if (genre != null) {
+            SongGenre songGenre = new SongGenre();
+            songGenre.setSong(this);
+            songGenre.setGenre(genre);
+            songGenres.add(songGenre);
+        }
+    }
 }

@@ -51,7 +51,9 @@ public class PlayListSongResponse {
             dto.setSongName(entity.getSong().getTitle()); // Bạn muốn lấy name (title)
             dto.setFileUrl(entity.getSong().getFileUrl());
             dto.setSongCoverUrl(entity.getSong().getCoverUrl());
-            dto.setDuration(entity.getSong().getDuration());
+            dto.setDuration(entity.getSong().getDuration() == null
+                    ? null
+                    : entity.getSong().getDuration().doubleValue());
             dto.setSongCreatedAt(entity.getSong().getCreatedAt());
 
             if (entity.getSong().getArtist() != null) {

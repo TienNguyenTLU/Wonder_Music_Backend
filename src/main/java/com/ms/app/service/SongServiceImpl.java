@@ -66,7 +66,11 @@ public class SongServiceImpl implements SongService {
         if (mp3File != null && !mp3File.isEmpty()) {
             Map uploadResult = cloudinaryService.uploadFile(mp3File);
             song.setFileUrl((String) uploadResult.get("secure_url"));
-            song.setDuration((Double) uploadResult.get("duration"));
+            Object duration = uploadResult.get("duration");
+            if (!(duration instanceof Number number)) {
+                throw new IllegalStateException("Media storage did not return a numeric track duration.");
+            }
+            song.setDuration(number.intValue());
         }
         if (imageFile != null && !imageFile.isEmpty()) {
             Map uploadResult = cloudinaryService.uploadFile(imageFile);
@@ -75,8 +79,6 @@ public class SongServiceImpl implements SongService {
         else {
             song.setCoverUrl("https://res.cloudinary.com/dvq3h3h3h/image/upload/v1724244000/default_cover.jpg");
         }
-        song.setGenre(genreRepo.findById(dto.getGenreId())
-                .orElseThrow(() -> new RuntimeException("Genre not found")));
         song.setTitle(dto.getTitle());
         song.setDescription(dto.getDescription());
         song.setCreatedAt(LocalDateTime.now());

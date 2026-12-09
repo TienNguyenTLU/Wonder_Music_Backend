@@ -13,6 +13,8 @@ public class PlaylistSong {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private LocalDateTime addedAt;
+    @Column(nullable = false)
+    private Integer position;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "playlist_id")
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
