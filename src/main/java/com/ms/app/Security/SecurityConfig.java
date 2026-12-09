@@ -7,6 +7,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -33,6 +34,12 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/artists", "/api/artists/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/artists", "/api/artists/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/artists", "/api/artists/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/genres", "/api/genres/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/genres", "/api/genres/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/genres", "/api/genres/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS));

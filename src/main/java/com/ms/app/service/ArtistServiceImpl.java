@@ -6,6 +6,7 @@ import com.ms.app.repository.ArtistRepository;
 import com.ms.app.service.ArtistService;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -20,6 +21,7 @@ public class ArtistServiceImpl implements ArtistService {
         newArtist.setName(artist.getName());
         newArtist.setBio(artist.getBio());
         newArtist.setAvatarUrl(artist.getAvatarUrl());
+        newArtist.setCreatedAt(LocalDateTime.now());
         return artistRepo.save(newArtist);
     }
     @Override

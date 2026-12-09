@@ -2,6 +2,7 @@ package com.ms.app.controller;
 
 import com.ms.app.dto.UserDTO;
 import com.ms.app.model.User;
+import com.ms.app.repository.UserRoleRepository;
 import com.ms.app.service.UserService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -16,9 +17,11 @@ import java.io.IOException;
 @RequestMapping("/api/user")
 public class UserController {
     private final UserService userService;
+    private final UserRoleRepository userRoleRepository;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, UserRoleRepository userRoleRepository) {
         this.userService = userService;
+        this.userRoleRepository = userRoleRepository;
     }
 
     @PutMapping("/update")
@@ -41,6 +44,7 @@ public class UserController {
         response.setDisplayname(currentUser.getDisplayname());
         response.setEmail(currentUser.getEmail());
         response.setAvatarUrl(currentUser.getAvatarUrl());
+        response.setRoles(userRoleRepository.findRoleNamesByUserId(currentUser.getId()));
         return ResponseEntity.ok(response);
     }
 }

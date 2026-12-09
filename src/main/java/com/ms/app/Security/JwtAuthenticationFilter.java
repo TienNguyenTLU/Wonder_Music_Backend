@@ -1,11 +1,13 @@
 package com.ms.app.Security;
 
 import com.ms.app.repository.UsersRepository;
+import com.ms.app.repository.UserRoleRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
@@ -17,9 +19,15 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final UsersRepository userRepo;
-    public JwtAuthenticationFilter(JwtService jwtService, UsersRepository userRepo) {
+    private final UserRoleRepository userRoleRepository;
+
+    public JwtAuthenticationFilter(
+            JwtService jwtService,
+            UsersRepository userRepo,
+            UserRoleRepository userRoleRepository) {
         this.jwtService = jwtService;
         this.userRepo = userRepo;
+        this.userRoleRepository = userRoleRepository;
     }
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -36,9 +44,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             var user = userRepo.findByUsername(username).orElse(null);
             if (user != null && jwtService.isValid(token)) {
+                var authorities = userRoleRepository.findRoleNamesByUserId(user.getId()).stream()
+                        .map(roleName -> new SimpleGrantedAuthority("ROLE_" + roleName))
+                        .toList();
                 UsernamePasswordAuthenticationToken auth =
                         new UsernamePasswordAuthenticationToken(
-                                user, null, java.util.List.of()
+                                user, null, authorities
                         );
                 auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(auth);
