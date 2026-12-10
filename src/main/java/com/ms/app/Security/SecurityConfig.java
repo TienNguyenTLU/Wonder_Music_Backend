@@ -34,6 +34,7 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/artists", "/api/artists/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/artists", "/api/artists/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/artists", "/api/artists/**").hasRole("ADMIN")

@@ -20,5 +20,7 @@ public class User {
     private String password;
     @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
+    @Column(name = "status", length = 32)
+    private String status = "ACTIVE";
     private LocalDateTime createdAt;
 }

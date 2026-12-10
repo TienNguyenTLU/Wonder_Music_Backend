@@ -21,6 +21,10 @@ public class Artist {
     private String bio;
     @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
+    @Column(name = "user_id")
+    private Long userId;
+    @Column(name = "is_verified")
+    private Boolean isVerified = false;
     private LocalDateTime createdAt;
 }
 
