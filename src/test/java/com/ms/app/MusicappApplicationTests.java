@@ -15,13 +15,18 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -61,7 +66,8 @@ class MusicappApplicationTests {
 				"song_artists", "playlists", "playlist_songs", "history", "song_daily_stats",
 				"user_likes", "comments", "follows", "notifications", "reports", "roles",
 				"permissions", "role_permissions", "user_roles", "artist_requests", "refresh_tokens",
-				"verification_tokens", "login_attempts", "audit_logs");
+				"verification_tokens", "login_attempts", "audit_logs", "admin_banners",
+				"site_languages", "theme_colors", "notification_campaigns", "admin_media_images");
 		String placeholders = String.join(",", java.util.Collections.nCopies(expectedTables.size(), "?"));
 		Integer existingTables = jdbcTemplate.queryForObject(
 				"SELECT COUNT(*) FROM information_schema.tables "
@@ -176,5 +182,122 @@ class MusicappApplicationTests {
 
 		Assertions.assertTrue(userRoleRepository.findRoleNamesByUserId(user.getId()).contains("ARTIST"));
 		Assertions.assertTrue(artistRepository.findFirstByUserIdOrderByIdAsc(user.getId()).isPresent());
+	}
+
+	@Test
+	@Transactional
+	void adminOperationsPersistCampaignsBannersAndConfigurationAndReturnLiveStats() throws Exception {
+		User admin = usersRepository.findByUsername("admin").orElseThrow();
+		String token = jwtService.generateToken(admin.getUsername(), admin.getId());
+
+		mockMvc.perform(get("/api/admin/dashboard")
+						.param("days", "7")
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.rangeDays").value(7))
+				.andExpect(jsonPath("$.activity.length()").value(7))
+				.andExpect(jsonPath("$.totalUsers").isNumber());
+
+		String bannerResponse = mockMvc.perform(post("/api/admin/banners")
+						.header("Authorization", "Bearer " + token)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"title\":\"Live campaign\",\"eyebrow\":\"Now playing\",\"description\":\"Campaign description\",\"buttonLabel\":\"Listen now\",\"placement\":\"Homepage · Featured\",\"targetUrl\":\"/home\",\"imageFit\":\"contain\",\"imagePosition\":\"top\"}"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.status").value("DRAFT"))
+				.andExpect(jsonPath("$.description").value("Campaign description"))
+				.andExpect(jsonPath("$.imageFit").value("contain"))
+				.andExpect(jsonPath("$.imagePosition").value("top"))
+				.andReturn().getResponse().getContentAsString();
+		long bannerId = objectMapper.readTree(bannerResponse).get("id").asLong();
+		mockMvc.perform(patch("/api/admin/banners/" + bannerId + "/status")
+						.param("status", "LIVE")
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("LIVE"));
+		mockMvc.perform(get("/api/banners/active"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].id").value(bannerId));
+
+		mockMvc.perform(post("/api/admin/languages")
+						.header("Authorization", "Bearer " + token)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"code\":\"fr\",\"name\":\"Français\",\"status\":\"DRAFT\"}"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.code").value("fr"));
+		mockMvc.perform(put("/api/admin/languages/fr")
+						.header("Authorization", "Bearer " + token)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"code\":\"fr\",\"name\":\"Français\",\"status\":\"PUBLISHED\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("PUBLISHED"));
+		mockMvc.perform(post("/api/admin/theme-colors")
+						.header("Authorization", "Bearer " + token)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"name\":\"Integration violet\",\"hex\":\"#654321\"}"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.hex").value("#654321"));
+		mockMvc.perform(get("/api/config/theme"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(3));
+		mockMvc.perform(put("/api/admin/theme-colors/PRIMARY")
+						.header("Authorization", "Bearer " + token)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"name\":\"Primary\",\"hex\":\"#123ABC\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.hex").value("#123ABC"));
+		mockMvc.perform(get("/api/config/theme"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[?(@.colorKey == 'PRIMARY')].hex").value(hasItem("#123ABC")));
+		mockMvc.perform(delete("/api/admin/theme-colors/1")
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isConflict());
+
+		mockMvc.perform(post("/api/admin/notifications")
+						.header("Authorization", "Bearer " + token)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"title\":\"Platform update\",\"message\":\"A saved in-app notification\",\"audience\":\"ALL\"}"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.recipientCount").isNumber())
+				.andExpect(jsonPath("$.audience").value("ALL"));
+
+		User listener = usersRepository.findByUsername("demo").orElseThrow();
+		String listenerToken = jwtService.generateToken(listener.getUsername(), listener.getId());
+		String inboxResponse = mockMvc.perform(get("/api/notifications/me")
+						.header("Authorization", "Bearer " + listenerToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[0].title").value("Platform update"))
+				.andReturn().getResponse().getContentAsString();
+		long notificationId = objectMapper.readTree(inboxResponse).get("content").get(0).get("id").asLong();
+		mockMvc.perform(get("/api/notifications/me/unread-count")
+						.header("Authorization", "Bearer " + listenerToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.count").isNumber());
+		mockMvc.perform(patch("/api/notifications/me/" + notificationId + "/read")
+						.header("Authorization", "Bearer " + listenerToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.read").value(true));
+		mockMvc.perform(get("/api/admin/audit-logs")
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.totalElements").isNumber())
+				.andExpect(jsonPath("$.content[0].action").exists());
+		mockMvc.perform(get("/api/admin/media/images")
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content").isArray());
+		MockMultipartFile invalidImage = new MockMultipartFile(
+				"file", "not-an-image.txt", "text/plain", "not an image".getBytes());
+		mockMvc.perform(multipart("/api/admin/media/images")
+						.file(invalidImage)
+						.param("filename", "invalid image")
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isBadRequest());
+		MockMultipartFile imageWithInvalidSignature = new MockMultipartFile(
+				"file", "not-really-an-image.png", "image/png", "plain text".getBytes());
+		mockMvc.perform(multipart("/api/admin/media/images")
+						.file(imageWithInvalidSignature)
+						.param("filename", "invalid signature")
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isBadRequest());
 	}
 }

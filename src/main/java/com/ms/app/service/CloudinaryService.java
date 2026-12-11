@@ -34,6 +34,15 @@ public class CloudinaryService {
                         "folder", "music_app_wallpapers" // Tên thư mục trên Cloudinary
                 ));
     }
+    public Map uploadAdminImage(MultipartFile file, String publicId) throws IOException {
+        return cloudinary.uploader().upload(file.getBytes(),
+                ObjectUtils.asMap(
+                        "resource_type", "image",
+                        "folder", "MusicApp/Admin/Media/Images",
+                        "public_id", publicId,
+                        "overwrite", false
+                ));
+    }
     public Map deleteFile(String publicId) throws IOException {
         return cloudinary.uploader().destroy(publicId,
                 ObjectUtils.asMap("resource_type", "video")); // MP3 thường được xếp vào nhóm video/raw

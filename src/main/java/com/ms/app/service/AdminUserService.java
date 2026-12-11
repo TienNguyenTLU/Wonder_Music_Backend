@@ -36,17 +36,20 @@ public class AdminUserService {
     private final RoleRepository roleRepository;
     private final ArtistRequestRepository artistRequestRepository;
     private final ArtistRepository artistRepository;
+    private final AdminAuditLogService auditLogService;
 
     public AdminUserService(UsersRepository usersRepository,
                             UserRoleRepository userRoleRepository,
                             RoleRepository roleRepository,
                             ArtistRequestRepository artistRequestRepository,
-                            ArtistRepository artistRepository) {
+                            ArtistRepository artistRepository,
+                            AdminAuditLogService auditLogService) {
         this.usersRepository = usersRepository;
         this.userRoleRepository = userRoleRepository;
         this.roleRepository = roleRepository;
         this.artistRequestRepository = artistRequestRepository;
         this.artistRepository = artistRepository;
+        this.auditLogService = auditLogService;
     }
 
     @Transactional(readOnly = true)
@@ -133,7 +136,9 @@ public class AdminUserService {
         request.setStatus("APPROVED");
         request.setResolvedAt(LocalDateTime.now());
         request.setResolutionNote(null);
-        return toArtistRequestDTO(artistRequestRepository.save(request));
+        ArtistRequest saved = artistRequestRepository.save(request);
+        auditLogService.record("ARTIST_REQUEST_APPROVED", "ARTIST_REQUEST", saved.getId());
+        return toArtistRequestDTO(saved);
     }
 
     @Transactional
@@ -142,7 +147,9 @@ public class AdminUserService {
         request.setStatus("DECLINED");
         request.setResolvedAt(LocalDateTime.now());
         request.setResolutionNote(decision.getReason().trim());
-        return toArtistRequestDTO(artistRequestRepository.save(request));
+        ArtistRequest saved = artistRequestRepository.save(request);
+        auditLogService.record("ARTIST_REQUEST_DECLINED", "ARTIST_REQUEST", saved.getId());
+        return toArtistRequestDTO(saved);
     }
 
     private ArtistRequest findPendingRequestForUpdate(Long id) {
