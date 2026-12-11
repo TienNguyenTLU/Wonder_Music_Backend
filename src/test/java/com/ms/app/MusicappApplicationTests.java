@@ -2,6 +2,7 @@ package com.ms.app;
 
 import com.ms.app.Security.JwtService;
 import com.ms.app.model.User;
+import com.ms.app.service.CloudinaryService;
 import com.ms.app.repository.ArtistRepository;
 import com.ms.app.repository.UserRoleRepository;
 import com.ms.app.repository.UsersRepository;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Assertions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -19,8 +21,14 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -54,6 +62,9 @@ class MusicappApplicationTests {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@MockBean
+	private CloudinaryService cloudinaryService;
 
 	@Test
 	void contextLoads() {
@@ -153,6 +164,127 @@ class MusicappApplicationTests {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.email").value(user.getEmail()))
 				.andExpect(jsonPath("$.roles", hasItem("USER")));
+	}
+
+	@Test
+	@Transactional
+	void onlyApprovedPublicSongsAreDiscoverableAndAdminsCanReviewAndResolveReports() throws Exception {
+		User owner = usersRepository.findByUsername("demo").orElseThrow();
+		User admin = usersRepository.findByUsername("admin").orElseThrow();
+		String ownerToken = jwtService.generateToken(owner.getUsername(), owner.getId());
+		String adminToken = jwtService.generateToken(admin.getUsername(), admin.getId());
+		Long pendingId = insertSong(owner.getId(), "Pending song", "PENDING", true);
+		Long privateId = insertSong(owner.getId(), "Private song", "ACTIVE", false);
+		Long declineId = insertSong(owner.getId(), "Decline song", "PENDING", false);
+
+		mockMvc.perform(get("/api/songs").header("Authorization", "Bearer " + ownerToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].id", not(hasItem(pendingId.intValue()))))
+				.andExpect(jsonPath("$[*].id", not(hasItem(privateId.intValue()))));
+		mockMvc.perform(get("/api/songs/user/" + owner.getUsername())
+						.header("Authorization", "Bearer " + ownerToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].id", hasItem(pendingId.intValue())))
+				.andExpect(jsonPath("$[*].id", hasItem(privateId.intValue())));
+		mockMvc.perform(get("/api/songs/" + privateId)
+						.header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isOk());
+
+		mockMvc.perform(post("/api/admin/songs/" + pendingId + "/approve")
+						.header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("ACTIVE"))
+				.andExpect(jsonPath("$.isPublic").value(true));
+		mockMvc.perform(post("/api/admin/songs/" + declineId + "/decline")
+						.header("Authorization", "Bearer " + adminToken)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"reason\":\"AUDIO_QUALITY\",\"note\":\"Please upload a cleaner master\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("DECLINED"))
+				.andExpect(jsonPath("$.moderationReason").value("AUDIO_QUALITY"))
+				.andExpect(jsonPath("$.moderationNote").value("Please upload a cleaner master"));
+		mockMvc.perform(get("/api/songs").header("Authorization", "Bearer " + ownerToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].id", hasItem(pendingId.intValue())))
+				.andExpect(jsonPath("$[*].id", not(hasItem(privateId.intValue()))));
+
+		String reportResponse = mockMvc.perform(post("/api/songs/" + pendingId + "/reports")
+						.header("Authorization", "Bearer " + adminToken)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"reason\":\"COPYRIGHT\",\"description\":\"I own the original recording\"}"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.status").value("OPEN"))
+				.andExpect(jsonPath("$.songId").value(pendingId))
+				.andReturn().getResponse().getContentAsString();
+		long reportId = objectMapper.readTree(reportResponse).get("id").asLong();
+		mockMvc.perform(post("/api/songs/" + pendingId + "/reports")
+						.header("Authorization", "Bearer " + adminToken)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"reason\":\"COPYRIGHT\"}"))
+				.andExpect(status().isConflict());
+		mockMvc.perform(post("/api/songs/" + privateId + "/reports")
+						.header("Authorization", "Bearer " + adminToken)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"reason\":\"OTHER\"}"))
+				.andExpect(status().isNotFound());
+		mockMvc.perform(get("/api/admin/reports/songs")
+						.param("status", "OPEN")
+						.header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[*].id", hasItem((int) reportId)));
+		mockMvc.perform(patch("/api/admin/reports/songs/" + reportId)
+						.header("Authorization", "Bearer " + adminToken)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"status\":\"RESOLVED\",\"note\":\"Reviewed claim\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("RESOLVED"))
+				.andExpect(jsonPath("$.resolutionNote").value("Reviewed claim"));
+	}
+
+	@Test
+	@Transactional
+	void userUploadStoresPendingSongAndSelectedVisibility() throws Exception {
+		User user = usersRepository.findByUsername("demo").orElseThrow();
+		String token = jwtService.generateToken(user.getUsername(), user.getId());
+		Long genreId = jdbcTemplate.queryForObject(
+				"INSERT INTO genres (name) VALUES (?) RETURNING id", Long.class, "Upload test " + java.util.UUID.randomUUID());
+		when(cloudinaryService.uploadUserAudio(any(), anyLong(), anyLong(), anyBoolean()))
+				.thenReturn(Map.of("secure_url", "https://cdn.example/user/authenticated-audio.mp3",
+						"public_id", "MusicApp/User/audio", "duration", 186));
+		when(cloudinaryService.uploadUserCover(any(), anyLong(), anyLong(), anyBoolean()))
+				.thenReturn(Map.of("secure_url", "https://cdn.example/user/authenticated-cover.png",
+						"public_id", "MusicApp/Users/cover"));
+
+		MockMultipartFile song = new MockMultipartFile(
+				"song", "", MediaType.APPLICATION_JSON_VALUE,
+				("{\"title\":\"User uploaded song\",\"description\":\"Upload integration test\","
+						+ "\"genreId\":" + genreId + ",\"isPublic\":false}").getBytes());
+		MockMultipartFile audio = new MockMultipartFile(
+				"file", "user-track.mp3", "audio/mpeg", new byte[]{'I', 'D', '3', 1, 2, 3});
+		MockMultipartFile cover = new MockMultipartFile(
+				"image", "user-cover.png", "image/png",
+				new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A});
+
+		mockMvc.perform(multipart("/api/songs")
+						.file(song)
+						.file(audio)
+						.file(cover)
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.title").value("User uploaded song"))
+				.andExpect(jsonPath("$.status").value("PENDING"))
+				.andExpect(jsonPath("$.isPublic").value(false))
+				.andExpect(jsonPath("$.duration").value(186))
+				.andExpect(jsonPath("$.fileUrl").value("https://cdn.example/user/authenticated-audio.mp3"))
+				.andExpect(jsonPath("$.coverUrl").value("https://cdn.example/user/authenticated-cover.png"));
+	}
+
+	private Long insertSong(Long uploaderId, String title, String status, boolean isPublic) {
+		return jdbcTemplate.queryForObject("""
+				INSERT INTO songs (uploader_user_id, title, status, is_public, created_at, updated_at)
+				VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+				RETURNING id
+				""", Long.class, uploaderId, title, status, isPublic);
 	}
 
 	@Test

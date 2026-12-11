@@ -1,5 +1,6 @@
 package com.ms.app.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -19,11 +20,34 @@ public class Song {
     private String description;
     @Column(name = "file_url", length = 500)
     private String fileUrl;
+    @Column(name = "audio_public_id", length = 1000)
+    @JsonIgnore
+    private String audioPublicId;
     @Column(name = "cover_url", length = 500)
     private String coverUrl;
+    @Column(name = "cover_public_id", length = 1000)
+    @JsonIgnore
+    private String coverPublicId;
     private Integer duration;
     private String status;
+    @Column(name = "is_public", nullable = false)
+    @JsonProperty("isPublic")
+    private boolean isPublic = true;
+    @Column(name = "moderation_reason", length = 40)
+    private String moderationReason;
+    @Column(name = "moderation_note", columnDefinition = "text")
+    private String moderationNote;
+    @Column(name = "moderated_at")
+    private LocalDateTime moderatedAt;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "moderated_by")
+    @JsonIgnore
+    private User moderatedBy;
     private LocalDateTime createdAt;
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
     @ManyToOne
     @JoinColumn(name = "uploader_user_id")
     private User user;

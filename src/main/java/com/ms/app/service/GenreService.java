@@ -10,6 +10,7 @@ import java.util.List;
 public interface GenreService {
     Genre create(GenreDTO genre, MultipartFile image) throws IOException;
     Genre update(Long id, GenreDTO genre);
+    Genre update(Long id, GenreDTO genre, MultipartFile image) throws IOException;
     void delete(Long id);
     List<Genre> findAll();
     Genre findById(Long id);

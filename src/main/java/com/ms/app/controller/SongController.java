@@ -1,10 +1,13 @@
 package com.ms.app.controller;
 
-import com.ms.app.dto.SongDTO;
+import com.ms.app.dto.SongUploadDTO;
 import com.ms.app.model.Song;
+import com.ms.app.model.User;
 import com.ms.app.service.SongService;
+import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -20,21 +23,22 @@ public class SongController {
     }
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Song> create(
-            @RequestPart("song") SongDTO song,
+            @AuthenticationPrincipal User uploader,
+            @Valid @RequestPart("song") SongUploadDTO song,
             @RequestPart("file") MultipartFile file,
-            @RequestPart(value = "image", required = false) MultipartFile image
+            @RequestPart("image") MultipartFile image
     ) {
         try {
-            Song newSong = service.create(song, file, image);
-            return ResponseEntity.ok(newSong);
+            Song newSong = service.create(song, file, image, uploader);
+            return ResponseEntity.status(201).body(newSong);
         } catch (IOException e) {
             return ResponseEntity.internalServerError().build();
         }
     }
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
+    public void delete(@PathVariable Long id, @AuthenticationPrincipal User requester) {
         try {
-            service.delete(id);
+            service.delete(id, requester);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

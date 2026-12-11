@@ -1,4 +1,5 @@
 package com.ms.app.model;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -17,6 +18,7 @@ public class User {
     @Column(name = "display_name")
     private String displayname;
     @Column(name = "password_hash", length = 255)
+    @JsonIgnore
     private String password;
     @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
