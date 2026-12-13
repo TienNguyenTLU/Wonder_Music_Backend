@@ -4,8 +4,6 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.List;
-
 @Entity
 @Table(name = "genres")
 @Getter
@@ -17,6 +15,4 @@ public class Genre {
     private String name;
     @Column(columnDefinition = "text")
     private String description;
-    @Column(name = "image_url", length = 500)
-    private String imageUrl;
 }

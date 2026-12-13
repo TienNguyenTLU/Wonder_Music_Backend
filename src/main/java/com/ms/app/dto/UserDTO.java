@@ -10,5 +10,7 @@ public class UserDTO {
     private String email;
     private String avatarUrl;
     private String displayname;
+    private String backgroundUrl;
+    private String bio;
     private List<String> roles;
 }

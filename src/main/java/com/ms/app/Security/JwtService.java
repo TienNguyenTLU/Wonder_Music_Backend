@@ -21,7 +21,7 @@ public class JwtService {
                 .setId(id.toString())
                 .setSubject(username)
                 .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24)) // 24h
+                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 240)) // 24h
                 .signWith(getSignKey(), SignatureAlgorithm.HS256)
                 .compact();
     }

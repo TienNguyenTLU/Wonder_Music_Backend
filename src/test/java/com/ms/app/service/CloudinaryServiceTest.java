@@ -47,7 +47,7 @@ class CloudinaryServiceTest {
         when(cloudinary.url()).thenReturn(new Cloudinary(config).url());
         MockMultipartFile file = new MockMultipartFile("file", "track.mp3", "audio/mpeg", new byte[]{1, 2, 3});
         when(uploader.upload(any(byte[].class), anyMap())).thenReturn(Map.of(
-                "public_id", "MusicApp/User/42/media/audios/18/audio",
+                "public_id", "MusicApp/Users/42/songs/18/audio",
                 "version", 123L,
                 "secure_url", "https://cdn.example/original.mp3"));
 
@@ -55,7 +55,7 @@ class CloudinaryServiceTest {
 
         ArgumentCaptor<Map> options = ArgumentCaptor.forClass(Map.class);
         verify(uploader).upload(any(byte[].class), options.capture());
-        assertEquals("MusicApp/User/42/media/audios/18", options.getValue().get("folder"));
+        assertEquals("MusicApp/Users/42/songs/18", options.getValue().get("folder"));
         assertEquals("video", options.getValue().get("resource_type"));
         assertEquals("authenticated", options.getValue().get("type"));
         assertTrue(((String) uploaded.get("secure_url")).contains("/video/authenticated/s--"));
@@ -65,7 +65,7 @@ class CloudinaryServiceTest {
     void publicCoverUsesUsersCoverFolderAndUploadDelivery() throws Exception {
         MockMultipartFile file = new MockMultipartFile("image", "cover.png", "image/png", new byte[]{1, 2, 3});
         when(uploader.upload(any(byte[].class), anyMap())).thenReturn(Map.of(
-                "public_id", "MusicApp/Users/42/media/covers/18/cover",
+                "public_id", "MusicApp/Users/42/songs/18/cover",
                 "version", 124L,
                 "secure_url", "https://cdn.example/cover.png"));
 
@@ -73,23 +73,51 @@ class CloudinaryServiceTest {
 
         ArgumentCaptor<Map> options = ArgumentCaptor.forClass(Map.class);
         verify(uploader).upload(any(byte[].class), options.capture());
-        assertEquals("MusicApp/Users/42/media/covers/18", options.getValue().get("folder"));
+        assertEquals("MusicApp/Users/42/songs/18", options.getValue().get("folder"));
         assertEquals("image", options.getValue().get("resource_type"));
         assertEquals("upload", options.getValue().get("type"));
     }
 
     @Test
-    void genreCoverUsesAdminGenresFolder() throws Exception {
-        MockMultipartFile file = new MockMultipartFile("image", "genre.png", "image/png", new byte[]{1, 2, 3});
+    void profileImageUsesTheSameUserRoot() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("image", "avatar.png", "image/png", new byte[]{1, 2, 3});
         when(uploader.upload(any(byte[].class), anyMap())).thenReturn(Map.of(
-                "public_id", "MusicApp/Admin/Media/genres/genre-cover",
-                "secure_url", "https://cdn.example/genre.png"));
+                "secure_url", "https://cdn.example/avatar.png"));
 
-        cloudinaryService.uploadGenreImage(file);
+        cloudinaryService.uploadUserProfileImage(file, 42L, false);
 
         ArgumentCaptor<Map> options = ArgumentCaptor.forClass(Map.class);
         verify(uploader).upload(any(byte[].class), options.capture());
-        assertEquals("MusicApp/Admin/Media/genres", options.getValue().get("folder"));
+        assertEquals("MusicApp/Users/42/profile/avatar", options.getValue().get("folder"));
         assertEquals("image", options.getValue().get("resource_type"));
     }
+
+    @Test
+    void playlistImageUsesTheSameUserRoot() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("image", "playlist.png", "image/png", new byte[]{1, 2, 3});
+        when(uploader.upload(any(byte[].class), anyMap())).thenReturn(Map.of(
+                "secure_url", "https://cdn.example/playlist.png"));
+
+        cloudinaryService.uploadUserPlaylistImage(file, 42L, true);
+
+        ArgumentCaptor<Map> options = ArgumentCaptor.forClass(Map.class);
+        verify(uploader).upload(any(byte[].class), options.capture());
+        assertEquals("MusicApp/Users/42/playlists/wallpapers", options.getValue().get("folder"));
+        assertEquals("image", options.getValue().get("resource_type"));
+    }
+
+    @Test
+    void directUploadUsesTheSameUserRoot() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "track.mp3", "audio/mpeg", new byte[]{1, 2, 3});
+        when(uploader.upload(any(byte[].class), anyMap())).thenReturn(Map.of(
+                "secure_url", "https://cdn.example/track.mp3"));
+
+        cloudinaryService.uploadUserFile(file, 42L);
+
+        ArgumentCaptor<Map> options = ArgumentCaptor.forClass(Map.class);
+        verify(uploader).upload(any(byte[].class), options.capture());
+        assertEquals("MusicApp/Users/42/uploads", options.getValue().get("folder"));
+        assertEquals("auto", options.getValue().get("resource_type"));
+    }
+
 }

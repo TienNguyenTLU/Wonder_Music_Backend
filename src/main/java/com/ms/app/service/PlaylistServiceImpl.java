@@ -8,10 +8,12 @@ import com.ms.app.model.User;
 import com.ms.app.repository.PlaylistRepository;
 import com.ms.app.repository.PlaylistSongRepository;
 import com.ms.app.repository.UsersRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -41,19 +43,11 @@ public class PlaylistServiceImpl implements PlaylistService {
         play.setName(playlist.getName());
         play.setCreatedAt(LocalDateTime.now());
         play.setDescription(playlist.getDescription());
-        try {
-            Map coverData = cloudinaryService.uploadImage(coverFile);
-            play.setCoverUrl((String) coverData.get("url"));
-        } catch (IOException e) {
-            System.err.println("Error uploading cover file to Cloudinary: " + e.getMessage());
+        if (coverFile != null && !coverFile.isEmpty()) {
+            play.setCoverUrl(uploadPlaylistImage(coverFile, user.getId(), false));
         }
-        try {
-            if (wallpaperFile != null) {
-                Map wallpaperData = cloudinaryService.uploadWallpaper(wallpaperFile);
-                play.setWallpaperUrl((String) wallpaperData.get("url"));
-            }
-        } catch (IOException e) {
-            System.err.println("Error uploading wallpaper file to Cloudinary: " + e.getMessage());
+        if (wallpaperFile != null && !wallpaperFile.isEmpty()) {
+            play.setWallpaperUrl(uploadPlaylistImage(wallpaperFile, user.getId(), true));
         }
         play.setIsPublic(playlist.getIsPublic());
         return repo.save(play);
@@ -63,20 +57,26 @@ public class PlaylistServiceImpl implements PlaylistService {
         Playlist old = repo.findById(id).orElseThrow();
         old.setName(playlist.getName());
         old.setDescription(playlist.getDescription());
-        try {
-            Map coverData = cloudinaryService.uploadImage(coverFile);
-            old.setCoverUrl((String) coverData.get("url"));
-        } catch (IOException e) {
-            System.err.println("Error uploading cover file to Cloudinary: " + e.getMessage());
+        Long userId = old.getUser().getId();
+        if (coverFile != null && !coverFile.isEmpty()) {
+            old.setCoverUrl(uploadPlaylistImage(coverFile, userId, false));
         }
-        try {
-            Map wallpaperData = cloudinaryService.uploadWallpaper(wallpaperFile);
-            old.setWallpaperUrl((String) wallpaperData.get("url"));
-        } catch (IOException e) {
-            System.err.println("Error uploading wallpaper file to Cloudinary: " + e.getMessage());
+        if (wallpaperFile != null && !wallpaperFile.isEmpty()) {
+            old.setWallpaperUrl(uploadPlaylistImage(wallpaperFile, userId, true));
         }
         old.setIsPublic(playlist.getIsPublic());
         return repo.save(old);
+    }
+
+    private String uploadPlaylistImage(MultipartFile file, Long userId, boolean wallpaper) {
+        try {
+            Map data = cloudinaryService.uploadUserPlaylistImage(file, userId, wallpaper);
+            Object secureUrl = data.get("secure_url");
+            if (secureUrl instanceof String url && !url.isBlank()) return url;
+            throw new IllegalStateException("Cloudinary did not return a secure playlist image URL");
+        } catch (IOException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Playlist image could not be uploaded", exception);
+        }
     }
     @Override
     public void delete(Long id) throws IOException {

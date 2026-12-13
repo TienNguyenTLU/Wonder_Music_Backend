@@ -27,9 +27,10 @@ public class UserController {
     @PutMapping("/update")
     public ResponseEntity<User> updateUser(
             @RequestPart("user") UserDTO userDTO,
-            @RequestPart(value = "file", required = false) MultipartFile file
+            @RequestPart(value = "file", required = false) MultipartFile file,
+            @RequestPart(value = "backgroundFile", required = false) MultipartFile backgroundFile
     ) throws IOException {
-        User updatedUser = userService.update(userDTO, file);
+        User updatedUser = userService.update(userDTO, file, backgroundFile);
         return ResponseEntity.ok(updatedUser);
     }
     @GetMapping("/me")
@@ -44,6 +45,8 @@ public class UserController {
         response.setDisplayname(currentUser.getDisplayname());
         response.setEmail(currentUser.getEmail());
         response.setAvatarUrl(currentUser.getAvatarUrl());
+        response.setBackgroundUrl(currentUser.getBackgroundUrl());
+        response.setBio(currentUser.getBio());
         response.setRoles(userRoleRepository.findRoleNamesByUserId(currentUser.getId()));
         return ResponseEntity.ok(response);
     }

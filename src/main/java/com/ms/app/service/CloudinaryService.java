@@ -12,27 +12,25 @@ import java.util.Map;
 public class CloudinaryService {
     @Autowired
     private Cloudinary cloudinary;
-    public Map uploadFile(MultipartFile file) throws IOException {
-        // "resource_type", "auto" là QUAN TRỌNG NHẤT khi upload MP3/Video
-        // Nếu để default, nó sẽ coi là ảnh và có thể gây lỗi với file nhạc.
+    public Map uploadUserFile(MultipartFile file, Long userId) throws IOException {
         return cloudinary.uploader().upload(file.getBytes(),
                 ObjectUtils.asMap(
                         "resource_type", "auto",
-                        "folder", "music_app_mp3" // Tên thư mục trên Cloudinary
+                        "folder", userFolder(userId, "uploads")
                 ));
     }
-    public Map uploadImage(MultipartFile file) throws IOException {
+    public Map uploadUserProfileImage(MultipartFile file, Long userId, boolean background) throws IOException {
         return cloudinary.uploader().upload(file.getBytes(),
                 ObjectUtils.asMap(
-                        "resource_type", "auto",
-                        "folder", "music_app_images" // Tên thư mục trên Cloudinary
+                        "resource_type", "image",
+                        "folder", userFolder(userId, background ? "profile/background" : "profile/avatar")
                 ));
     }
-    public Map uploadWallpaper(MultipartFile file) throws IOException {
+    public Map uploadUserPlaylistImage(MultipartFile file, Long userId, boolean wallpaper) throws IOException {
         return cloudinary.uploader().upload(file.getBytes(),
                 ObjectUtils.asMap(
-                        "resource_type", "auto",
-                        "folder", "music_app_wallpapers" // Tên thư mục trên Cloudinary
+                        "resource_type", "image",
+                        "folder", userFolder(userId, wallpaper ? "playlists/wallpapers" : "playlists/covers")
                 ));
     }
     public Map uploadAdminImage(MultipartFile file, String publicId) throws IOException {
@@ -44,19 +42,12 @@ public class CloudinaryService {
                         "overwrite", false
                 ));
     }
-    public Map uploadGenreImage(MultipartFile file) throws IOException {
-        return cloudinary.uploader().upload(file.getBytes(),
-                ObjectUtils.asMap(
-                        "resource_type", "image",
-                        "folder", "MusicApp/Admin/Media/genres"
-                ));
-    }
     public Map uploadUserAudio(MultipartFile file, Long userId, Long songId, boolean isPublic) throws IOException {
-        return uploadUserMedia(file, "video", "MusicApp/User/" + userId + "/media/audios/" + songId,
+        return uploadUserMedia(file, "video", userFolder(userId, "songs/" + songId),
                 "audio", isPublic);
     }
     public Map uploadUserCover(MultipartFile file, Long userId, Long songId, boolean isPublic) throws IOException {
-        return uploadUserMedia(file, "image", "MusicApp/Users/" + userId + "/media/covers/" + songId,
+        return uploadUserMedia(file, "image", userFolder(userId, "songs/" + songId),
                 "cover", isPublic);
     }
     public Map deleteUserAudio(String publicId, boolean isPublic) throws IOException {
@@ -106,6 +97,12 @@ public class CloudinaryService {
             }
             throw exception;
         }
+    }
+    private String userFolder(Long userId, String path) {
+        if (userId == null || userId < 1) {
+            throw new IllegalArgumentException("A valid user ID is required for user media uploads");
+        }
+        return "MusicApp/Users/" + userId + "/" + path;
     }
     public Map deleteFile(String publicId) throws IOException {
         return cloudinary.uploader().destroy(publicId,
