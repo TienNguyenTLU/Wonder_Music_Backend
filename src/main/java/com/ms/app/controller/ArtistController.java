@@ -3,9 +3,11 @@ package com.ms.app.controller;
 import com.ms.app.dto.ArtistDTO;
 import com.ms.app.model.Artist;
 import com.ms.app.service.ArtistService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/artists")
@@ -31,8 +33,8 @@ public class ArtistController {
     }
 
     @GetMapping
-    public List<Artist> all() {
-        return service.findAll();
+    public Page<Artist> all(@PageableDefault(sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+        return service.findAll(pageable);
     }
 
     @GetMapping("/{id}")

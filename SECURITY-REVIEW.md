@@ -7,17 +7,17 @@ Scope: static review of `Wonder_Music_Backend` and `Wonder_Music_Frontend`. No l
 - Playlist mutations and private playlist reads now require owner/admin authorization; playlist-song mutations also check the parent playlist.
 - History reads are restricted to the requesting user or an admin; created history uses the authenticated principal.
 - Follow creation uses the authenticated principal, user follow listings enforce owner/admin checks, and serialized follows omit the related user object.
-- The default profile no longer activates `dev`; SQL output is off and default Spring Security/Web logging is no longer set to `DEBUG`.
 - Development credentials, database password, Cloudinary credentials, and JWT signing key are environment-configured rather than embedded in the dev properties.
 - Malformed JWTs are rejected safely. Backend lists use `Pageable`/SQL pagination with a default size of 20 and a maximum of 100.
 
-## Remaining security finding
+## Remaining security findings
 
 | # | Severity | File | Lines | Vulnerability | Confidence |
 |---|----------|------|-------|---------------|------------|
-| 1 | 🟡 MEDIUM | `src/main/java/com/ms/app/Security/JwtService.java`; `src/main/java/com/ms/app/service/AuthService.java` | 26; 58, 68 | Access tokens remain valid for 240 hours and there is no refresh-token or server-side revocation flow, so a stolen token remains usable until expiry. | 9/10 |
+| 1 | 🟠 HIGH | `src/main/resources/application.properties`; `src/main/resources/application-dev.properties` | 2, 15, 21-22; 14, 18-19 | The `dev` profile is enabled by default for local development and enables SQL and DEBUG logs. Keep this configuration out of production. | 10/10 |
+| 2 | 🟡 MEDIUM | `src/main/java/com/ms/app/Security/JwtService.java`; `src/main/java/com/ms/app/service/AuthService.java` | 26; 58, 68 | Access tokens remain valid for 240 hours and there is no refresh-token or server-side revocation flow, so a stolen token remains usable until expiry. | 9/10 |
 
-Reducing token lifetime or adding revocation/refresh changes session behavior and was not done without an explicit decision. Rotate any credentials that may have been exposed before they were moved to environment variables.
+The `dev` profile was re-enabled at the user's request for this development environment. Do not deploy with it active. Reducing token lifetime or adding revocation/refresh changes session behavior and was not done without an explicit decision. Rotate any credentials that may have been exposed before they were moved to environment variables.
 
 ## Remaining performance limitations
 

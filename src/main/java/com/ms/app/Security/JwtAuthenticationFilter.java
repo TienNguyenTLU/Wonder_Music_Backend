@@ -40,10 +40,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
         String token = header.substring(7);
-        String username = jwtService.extractUsername(token);
-        if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+        var claims = jwtService.extractClaims(token);
+        String username = claims.map(claim -> claim.getSubject()).orElse(null);
+        if (username != null && !username.isBlank()
+                && SecurityContextHolder.getContext().getAuthentication() == null) {
             var user = userRepo.findByUsername(username).orElse(null);
-            if (user != null && jwtService.isValid(token)) {
+            if (user != null) {
                 var authorities = userRoleRepository.findRoleNamesByUserId(user.getId()).stream()
                         .map(roleName -> new SimpleGrantedAuthority("ROLE_" + roleName))
                         .toList();

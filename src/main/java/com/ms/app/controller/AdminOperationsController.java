@@ -15,10 +15,11 @@ import com.ms.app.service.AdminAuditLogService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -45,8 +46,9 @@ public class AdminOperationsController {
     }
 
     @GetMapping("/banners")
-    public List<AdminBanner> listBanners() {
-        return adminOperationsService.listBanners();
+    public Page<AdminBanner> listBanners(
+            @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return adminOperationsService.listBanners(pageable);
     }
 
     @PostMapping("/banners")
@@ -72,8 +74,9 @@ public class AdminOperationsController {
     }
 
     @GetMapping("/languages")
-    public List<SiteLanguage> listLanguages() {
-        return adminOperationsService.listLanguages();
+    public Page<SiteLanguage> listLanguages(
+            @PageableDefault(sort = "code") Pageable pageable) {
+        return adminOperationsService.listLanguages(pageable);
     }
 
     @PostMapping("/languages")
@@ -94,8 +97,9 @@ public class AdminOperationsController {
     }
 
     @GetMapping("/theme-colors")
-    public List<ThemeColor> listThemeColors() {
-        return adminOperationsService.listThemeColors();
+    public Page<ThemeColor> listThemeColors(
+            @PageableDefault(sort = "id") Pageable pageable) {
+        return adminOperationsService.listThemeColors(pageable);
     }
 
     @PutMapping("/theme-colors/{colorKey}")
@@ -118,8 +122,9 @@ public class AdminOperationsController {
     }
 
     @GetMapping("/notifications")
-    public List<NotificationBroadcastDTO> listNotificationCampaigns() {
-        return adminOperationsService.listNotificationCampaigns();
+    public Page<NotificationBroadcastDTO> listNotificationCampaigns(
+            @PageableDefault(sort = "sentAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return adminOperationsService.listNotificationCampaigns(pageable);
     }
 
     @PostMapping("/notifications")

@@ -2,10 +2,12 @@ package com.ms.app.controller;
 
 import com.ms.app.model.AdminBanner;
 import com.ms.app.service.AdminOperationsService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 public class PublicBannerController {
@@ -16,7 +18,8 @@ public class PublicBannerController {
     }
 
     @GetMapping("/api/banners/active")
-    public List<AdminBanner> listActiveBanners() {
-        return adminOperationsService.listActiveBanners();
+    public Page<AdminBanner> listActiveBanners(
+            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return adminOperationsService.listActiveBanners(pageable);
     }
 }

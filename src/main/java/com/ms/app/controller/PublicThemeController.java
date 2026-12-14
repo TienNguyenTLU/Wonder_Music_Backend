@@ -2,10 +2,12 @@ package com.ms.app.controller;
 
 import com.ms.app.model.ThemeColor;
 import com.ms.app.service.AdminOperationsService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 public class PublicThemeController {
@@ -16,7 +18,8 @@ public class PublicThemeController {
     }
 
     @GetMapping("/api/config/theme")
-    public List<ThemeColor> themeColors() {
-        return adminOperationsService.listUserThemeColors();
+    public Page<ThemeColor> themeColors(
+            @PageableDefault(sort = "colorKey") Pageable pageable) {
+        return adminOperationsService.listUserThemeColors(pageable);
     }
 }

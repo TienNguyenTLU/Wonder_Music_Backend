@@ -14,6 +14,8 @@ import com.ms.app.repository.AdminBannerRepository;
 import com.ms.app.repository.NotificationCampaignRepository;
 import com.ms.app.repository.SiteLanguageRepository;
 import com.ms.app.repository.ThemeColorRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -58,14 +60,13 @@ public class AdminOperationsService {
     }
 
     @Transactional(readOnly = true)
-    public List<AdminBanner> listBanners() {
-        return bannerRepository.findAll(org.springframework.data.domain.Sort.by(
-                org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
+    public Page<AdminBanner> listBanners(Pageable pageable) {
+        return bannerRepository.findAll(pageable);
     }
 
     @Transactional(readOnly = true)
-    public List<AdminBanner> listActiveBanners() {
-        return bannerRepository.findByStatusOrderByCreatedAtDesc("LIVE");
+    public Page<AdminBanner> listActiveBanners(Pageable pageable) {
+        return bannerRepository.findByStatusOrderByCreatedAtDesc("LIVE", pageable);
     }
 
     @Transactional
@@ -116,8 +117,8 @@ public class AdminOperationsService {
     }
 
     @Transactional(readOnly = true)
-    public List<SiteLanguage> listLanguages() {
-        return languageRepository.findAll(org.springframework.data.domain.Sort.by("code"));
+    public Page<SiteLanguage> listLanguages(Pageable pageable) {
+        return languageRepository.findAll(pageable);
     }
 
     @Transactional
@@ -161,13 +162,13 @@ public class AdminOperationsService {
     }
 
     @Transactional(readOnly = true)
-    public List<ThemeColor> listThemeColors() {
-        return themeColorRepository.findAll(org.springframework.data.domain.Sort.by("id"));
+    public Page<ThemeColor> listThemeColors(Pageable pageable) {
+        return themeColorRepository.findAll(pageable);
     }
 
     @Transactional(readOnly = true)
-    public List<ThemeColor> listUserThemeColors() {
-        return themeColorRepository.findByColorKeyIsNotNullOrderByColorKeyAsc();
+    public Page<ThemeColor> listUserThemeColors(Pageable pageable) {
+        return themeColorRepository.findByColorKeyIsNotNullOrderByColorKeyAsc(pageable);
     }
 
     @Transactional
@@ -213,10 +214,8 @@ public class AdminOperationsService {
     }
 
     @Transactional(readOnly = true)
-    public List<NotificationBroadcastDTO> listNotificationCampaigns() {
-        return campaignRepository.findAll(org.springframework.data.domain.Sort.by(
-                        org.springframework.data.domain.Sort.Direction.DESC, "sentAt"))
-                .stream().map(this::toCampaignDTO).toList();
+    public Page<NotificationBroadcastDTO> listNotificationCampaigns(Pageable pageable) {
+        return campaignRepository.findAll(pageable).map(this::toCampaignDTO);
     }
 
     @Transactional

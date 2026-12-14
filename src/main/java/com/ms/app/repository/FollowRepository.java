@@ -2,10 +2,11 @@ package com.ms.app.repository;
 
 import com.ms.app.model.Follow;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 public interface FollowRepository extends JpaRepository<Follow, Long> {
-        List<Follow> findByTargetTypeAndTargetId(String targetType, Long targetId);
-        List<Follow> findByUserId(Long userId);
+        Page<Follow> findByTargetTypeAndTargetId(String targetType, Long targetId, Pageable pageable);
+        Page<Follow> findByUserId(Long userId, Pageable pageable);
+        boolean existsByUserIdAndTargetTypeAndTargetId(Long userId, String targetType, Long targetId);
+        void deleteByUserIdAndTargetTypeAndTargetId(Long userId, String targetType, Long targetId);
 }

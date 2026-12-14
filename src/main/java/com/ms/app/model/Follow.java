@@ -1,6 +1,6 @@
 package com.ms.app.model;
 
-
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,6 +15,7 @@ public class Follow {
         private Long id;
         @JoinColumn(name = "follower_user_id")
         @ManyToOne
+        @JsonIgnore
         private User user;
         @Column(name = "target_type", length = 40)
         private String targetType;

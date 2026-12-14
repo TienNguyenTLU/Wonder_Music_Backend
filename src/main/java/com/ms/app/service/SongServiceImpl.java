@@ -9,6 +9,8 @@ import com.ms.app.repository.ArtistRepository;
 import com.ms.app.repository.GenreRepository;
 import com.ms.app.repository.SongRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -19,7 +21,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -147,38 +148,39 @@ public class SongServiceImpl implements SongService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Song> findByUserId(Long userId) {
+    public Page<Song> findByUserId(Long userId, Pageable pageable) {
         requireOwnerOrAdmin(userId);
-        return songRepo.findByUserIdAndDeletedAtIsNull(userId);
+        return songRepo.findByUserIdAndDeletedAtIsNull(userId, pageable);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<Song> findByUsername(String username) {
+    public Page<Song> findByUsername(String username, Pageable pageable) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || (!isAdmin() && !(authentication.getPrincipal() instanceof User user
                 && user.getUsername().equalsIgnoreCase(username)))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only view your own uploads");
         }
-        return songRepo.findByUserUsernameAndDeletedAtIsNull(username);
+        return songRepo.findByUserUsernameAndDeletedAtIsNull(username, pageable);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<Song> findAll() {
-        return songRepo.findByStatusAndIsPublicTrueAndDeletedAtIsNull("ACTIVE");
+    public Page<Song> findAll(String query, Pageable pageable) {
+        String normalizedQuery = query == null ? "" : query.trim();
+        return songRepo.findPublicMatching(normalizedQuery, pageable);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<Song> findByGenreId(Long id) {
-        return songRepo.findPublicByGenreId(id);
+    public Page<Song> findByGenreId(Long id, Pageable pageable) {
+        return songRepo.findPublicByGenreId(id, pageable);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<Song> findByArtistId(Long id) {
-        return songRepo.findPublicByArtistId(id);
+    public Page<Song> findByArtistId(Long id, Pageable pageable) {
+        return songRepo.findPublicByArtistId(id, pageable);
     }
 
     private void requireOwnerOrAdmin(Long userId) {

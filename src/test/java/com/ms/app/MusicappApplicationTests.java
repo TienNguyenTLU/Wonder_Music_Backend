@@ -38,7 +38,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+		"spring.profiles.active=dev",
+		"SEED_USER_PASSWORD=TestUserPassword123!",
+		"SEED_ADMIN_PASSWORD=TestAdminPassword123!",
+		"CLOUDINARY_CLOUD_NAME=test",
+		"CLOUDINARY_API_KEY=test",
+		"CLOUDINARY_API_SECRET=test",
+		"JWT_SECRET=0123456789abcdef0123456789abcdef"
+})
 @AutoConfigureMockMvc
 class MusicappApplicationTests {
 
@@ -100,6 +108,20 @@ class MusicappApplicationTests {
 				Integer.class);
 
 		Assertions.assertEquals(2, seededAccounts);
+	}
+
+	@Test
+	@Transactional
+	void usersCannotReadAnotherUsersListeningHistory() throws Exception {
+		User user = usersRepository.findByUsername("demo").orElseThrow();
+		User admin = usersRepository.findByUsername("admin").orElseThrow();
+		String token = jwtService.generateToken(user.getUsername(), user.getId());
+
+		mockMvc.perform(get("/api/history/user/" + admin.getId())
+						.header("Authorization", "Bearer " + token)
+						.param("page", "0")
+						.param("size", "10"))
+				.andExpect(status().isForbidden());
 	}
 
 	@Test
@@ -179,13 +201,13 @@ class MusicappApplicationTests {
 
 		mockMvc.perform(get("/api/songs").header("Authorization", "Bearer " + ownerToken))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$[*].id", not(hasItem(pendingId.intValue()))))
-				.andExpect(jsonPath("$[*].id", not(hasItem(privateId.intValue()))));
+				.andExpect(jsonPath("$.content[*].id", not(hasItem(pendingId.intValue()))))
+				.andExpect(jsonPath("$.content[*].id", not(hasItem(privateId.intValue()))));
 		mockMvc.perform(get("/api/songs/user/" + owner.getUsername())
 						.header("Authorization", "Bearer " + ownerToken))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$[*].id", hasItem(pendingId.intValue())))
-				.andExpect(jsonPath("$[*].id", hasItem(privateId.intValue())));
+				.andExpect(jsonPath("$.content[*].id", hasItem(pendingId.intValue())))
+				.andExpect(jsonPath("$.content[*].id", hasItem(privateId.intValue())));
 		mockMvc.perform(get("/api/songs/" + privateId)
 						.header("Authorization", "Bearer " + adminToken))
 				.andExpect(status().isOk());
@@ -348,7 +370,7 @@ class MusicappApplicationTests {
 				.andExpect(jsonPath("$.status").value("LIVE"));
 		mockMvc.perform(get("/api/banners/active"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$[0].id").value(bannerId));
+				.andExpect(jsonPath("$.content[0].id").value(bannerId));
 
 		mockMvc.perform(post("/api/admin/languages")
 						.header("Authorization", "Bearer " + token)

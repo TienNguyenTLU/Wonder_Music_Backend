@@ -3,6 +3,8 @@ package com.ms.app.service;
 import com.ms.app.dto.GenreDTO;
 import com.ms.app.model.Genre;
 import com.ms.app.repository.GenreRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -44,8 +46,8 @@ public class GenreServiceImpl implements GenreService {
     }
 
     @Override
-    public List<Genre> findAll() {
-        return repo.findAll();
+    public Page<Genre> findAll(Pageable pageable) {
+        return repo.findAll(pageable);
     }
 
     @Override

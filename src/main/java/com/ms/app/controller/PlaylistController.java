@@ -3,13 +3,18 @@ package com.ms.app.controller;
 import com.ms.app.dto.PlayListSongResponse;
 import com.ms.app.dto.PlaylistDTO;
 import com.ms.app.model.Playlist;
+import com.ms.app.model.User;
 import com.ms.app.service.PlaylistService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/playlists")
@@ -22,41 +27,46 @@ public class PlaylistController {
     }
 
     @PostMapping
-    public ResponseEntity<Playlist> create(@RequestPart("playlist") PlaylistDTO playlist,
+    public ResponseEntity<Playlist> create(@AuthenticationPrincipal User owner,
+                            @RequestPart("playlist") PlaylistDTO playlist,
                             @RequestPart("cover") MultipartFile coverFile,
                             @RequestPart(value = "wallpaper", required = false) MultipartFile wallpaperFile)  {
-        return ResponseEntity.ok(service.create(playlist, coverFile, wallpaperFile));
+        return ResponseEntity.ok(service.create(playlist, coverFile, wallpaperFile, owner));
     }
     @PutMapping("/{id}")
-    public Playlist update(@PathVariable Long id, @RequestBody PlaylistDTO playlist, MultipartFile coverFile, MultipartFile wallpaperFile) {
-        return service.update(id, playlist, coverFile, wallpaperFile);
+    public Playlist update(@PathVariable Long id, @AuthenticationPrincipal User requester,
+                           @RequestBody PlaylistDTO playlist, MultipartFile coverFile, MultipartFile wallpaperFile) {
+        return service.update(id, playlist, coverFile, wallpaperFile, requester);
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
+    public void delete(@PathVariable Long id, @AuthenticationPrincipal User requester) {
         try {
-            service.delete(id);
+            service.delete(id, requester);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
     }
 
     @GetMapping
-    public List<Playlist> all() {
-        return service.findAll();
+    public Page<Playlist> all(@PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return service.findAll(pageable);
     }
 
     @GetMapping("/{id}")
-    public Playlist get(@PathVariable Long id) {
-        return service.findById(id);
+    public Playlist get(@PathVariable Long id, @AuthenticationPrincipal User requester) {
+        return service.findById(id, requester);
     }
-
     @GetMapping("/me")
-    public ResponseEntity<List<Playlist>> getByUser() {
-        return ResponseEntity.ok(service.findByUserId());
+    public Page<Playlist> getByUser(@AuthenticationPrincipal User requester,
+                                    @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return service.findByUserId(requester, pageable);
     }
     @GetMapping("/{id}/songs")
-    public ResponseEntity<List<PlayListSongResponse>> getSongsByPlaylist(@PathVariable Long id) {
-        return ResponseEntity.ok(service.getSongsInPlaylist(id));
+    public Page<PlayListSongResponse> getSongsByPlaylist(
+            @PathVariable Long id,
+            @AuthenticationPrincipal User requester,
+            @PageableDefault(sort = "position") Pageable pageable) {
+        return service.getSongsInPlaylist(id, requester, pageable);
     }
 }

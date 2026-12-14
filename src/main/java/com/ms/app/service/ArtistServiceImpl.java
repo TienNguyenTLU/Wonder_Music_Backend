@@ -3,11 +3,11 @@ package com.ms.app.service;
 import com.ms.app.dto.ArtistDTO;
 import com.ms.app.model.Artist;
 import com.ms.app.repository.ArtistRepository;
-import com.ms.app.service.ArtistService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Service
 public class ArtistServiceImpl implements ArtistService {
@@ -37,8 +37,8 @@ public class ArtistServiceImpl implements ArtistService {
         artistRepo.deleteById(id);
     }
     @Override
-    public List<Artist> findAll() {
-        return artistRepo.findAll();
+    public Page<Artist> findAll(Pageable pageable) {
+        return artistRepo.findAll(pageable);
     }
     @Override
     public Artist findById(Long id) {
