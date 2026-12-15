@@ -13,4 +13,5 @@ public class UserDTO {
     private String backgroundUrl;
     private String bio;
     private List<String> roles;
+    private Long themeProfileId;
 }

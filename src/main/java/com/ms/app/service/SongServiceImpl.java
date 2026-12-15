@@ -168,7 +168,14 @@ public class SongServiceImpl implements SongService {
     @Transactional(readOnly = true)
     public Page<Song> findAll(String query, Pageable pageable) {
         String normalizedQuery = query == null ? "" : query.trim();
-        return songRepo.findPublicMatching(normalizedQuery, pageable);
+        Page<Song> page = normalizedQuery.isEmpty()
+                ? songRepo.findByStatusAndIsPublicTrueAndDeletedAtIsNull("ACTIVE", pageable)
+                : songRepo.findPublicMatching(normalizedQuery, pageable);
+        page.getContent().forEach(song -> {
+            song.getArtist();
+            song.getGenre();
+        });
+        return page;
     }
 
     @Override

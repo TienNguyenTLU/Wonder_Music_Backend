@@ -5,15 +5,18 @@ import com.ms.app.dto.AdminDashboardDTO;
 import com.ms.app.dto.NotificationBroadcastDTO;
 import com.ms.app.dto.SiteLanguageDTO;
 import com.ms.app.dto.ThemeColorDTO;
+import com.ms.app.dto.ThemeProfileDTO;
 import com.ms.app.model.AdminBanner;
 import com.ms.app.model.NotificationCampaign;
 import com.ms.app.model.SiteLanguage;
 import com.ms.app.model.ThemeColor;
+import com.ms.app.model.ThemeProfile;
 import com.ms.app.model.User;
 import com.ms.app.repository.AdminBannerRepository;
 import com.ms.app.repository.NotificationCampaignRepository;
 import com.ms.app.repository.SiteLanguageRepository;
 import com.ms.app.repository.ThemeColorRepository;
+import com.ms.app.repository.ThemeProfileRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -41,6 +44,7 @@ public class AdminOperationsService {
     private final AdminBannerRepository bannerRepository;
     private final SiteLanguageRepository languageRepository;
     private final ThemeColorRepository themeColorRepository;
+    private final ThemeProfileRepository themeProfileRepository;
     private final NotificationCampaignRepository campaignRepository;
     private final JdbcTemplate jdbcTemplate;
     private final AdminAuditLogService auditLogService;
@@ -48,12 +52,14 @@ public class AdminOperationsService {
     public AdminOperationsService(AdminBannerRepository bannerRepository,
                                   SiteLanguageRepository languageRepository,
                                   ThemeColorRepository themeColorRepository,
+                                  ThemeProfileRepository themeProfileRepository,
                                   NotificationCampaignRepository campaignRepository,
                                   JdbcTemplate jdbcTemplate,
                                   AdminAuditLogService auditLogService) {
         this.bannerRepository = bannerRepository;
         this.languageRepository = languageRepository;
         this.themeColorRepository = themeColorRepository;
+        this.themeProfileRepository = themeProfileRepository;
         this.campaignRepository = campaignRepository;
         this.jdbcTemplate = jdbcTemplate;
         this.auditLogService = auditLogService;
@@ -211,6 +217,67 @@ public class AdminOperationsService {
         }
         themeColorRepository.delete(color);
         auditLogService.record("THEME_COLOR_DELETED", "THEME_COLOR", id);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ThemeProfile> listThemeProfiles(Pageable pageable) {
+        return themeProfileRepository.findAllByOrderByIsDefaultDescCreatedAtDesc(pageable);
+    }
+
+    @Transactional
+    public ThemeProfile createThemeProfile(ThemeProfileDTO input) {
+        if (themeProfileRepository.existsByNameIgnoreCase(input.getName().trim())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Theme profile name already exists");
+        }
+        if (input.isDefault()) {
+            themeProfileRepository.findByIsDefaultTrue().ifPresent(existing -> {
+                existing.setDefault(false);
+                themeProfileRepository.save(existing);
+            });
+        }
+        ThemeProfile profile = new ThemeProfile();
+        profile.setName(input.getName().trim());
+        profile.setMode(input.getMode().trim().toUpperCase(Locale.ROOT));
+        profile.setPrimaryColor(input.getPrimaryColor().trim().toLowerCase(Locale.ROOT));
+        profile.setBackgroundColor(input.getBackgroundColor().trim().toLowerCase(Locale.ROOT));
+        profile.setSurfaceColor(input.getSurfaceColor().trim().toLowerCase(Locale.ROOT));
+        profile.setTextColor(input.getTextColor().trim().toLowerCase(Locale.ROOT));
+        profile.setAccentColor(input.getAccentColor().trim().toLowerCase(Locale.ROOT));
+        profile.setDefault(input.isDefault());
+        ThemeProfile saved = themeProfileRepository.save(profile);
+        auditLogService.record("THEME_PROFILE_CREATED", "THEME_PROFILE", saved.getId());
+        return saved;
+    }
+
+    @Transactional
+    public ThemeProfile updateThemeProfile(Long id, ThemeProfileDTO input) {
+        ThemeProfile profile = themeProfileRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Theme profile not found"));
+        if (input.isDefault() && !profile.isDefault()) {
+            themeProfileRepository.findByIsDefaultTrue().ifPresent(existing -> {
+                existing.setDefault(false);
+                themeProfileRepository.save(existing);
+            });
+        }
+        profile.setName(input.getName().trim());
+        profile.setMode(input.getMode().trim().toUpperCase(Locale.ROOT));
+        profile.setPrimaryColor(input.getPrimaryColor().trim().toLowerCase(Locale.ROOT));
+        profile.setBackgroundColor(input.getBackgroundColor().trim().toLowerCase(Locale.ROOT));
+        profile.setSurfaceColor(input.getSurfaceColor().trim().toLowerCase(Locale.ROOT));
+        profile.setTextColor(input.getTextColor().trim().toLowerCase(Locale.ROOT));
+        profile.setAccentColor(input.getAccentColor().trim().toLowerCase(Locale.ROOT));
+        profile.setDefault(input.isDefault());
+        ThemeProfile saved = themeProfileRepository.save(profile);
+        auditLogService.record("THEME_PROFILE_UPDATED", "THEME_PROFILE", saved.getId());
+        return saved;
+    }
+
+    @Transactional
+    public void deleteThemeProfile(Long id) {
+        ThemeProfile profile = themeProfileRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Theme profile not found"));
+        themeProfileRepository.delete(profile);
+        auditLogService.record("THEME_PROFILE_DELETED", "THEME_PROFILE", id);
     }
 
     @Transactional(readOnly = true)

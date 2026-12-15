@@ -28,5 +28,8 @@ public class User {
     private String bio;
     @Column(name = "status", length = 32)
     private String status = "ACTIVE";
+    @Column(name = "theme_profile_id")
+    private Long themeProfileId;
+
     private LocalDateTime createdAt;
 }

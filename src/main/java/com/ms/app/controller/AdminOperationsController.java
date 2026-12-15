@@ -6,9 +6,11 @@ import com.ms.app.dto.AdminAuditLogDTO;
 import com.ms.app.dto.NotificationBroadcastDTO;
 import com.ms.app.dto.SiteLanguageDTO;
 import com.ms.app.dto.ThemeColorDTO;
+import com.ms.app.dto.ThemeProfileDTO;
 import com.ms.app.model.AdminBanner;
 import com.ms.app.model.SiteLanguage;
 import com.ms.app.model.ThemeColor;
+import com.ms.app.model.ThemeProfile;
 import com.ms.app.model.User;
 import com.ms.app.service.AdminOperationsService;
 import com.ms.app.service.AdminAuditLogService;
@@ -119,6 +121,31 @@ public class AdminOperationsController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteThemeColor(@PathVariable Long id) {
         adminOperationsService.deleteThemeColor(id);
+    }
+
+    @GetMapping("/theme-profiles")
+    public Page<ThemeProfile> listThemeProfiles(
+            @PageableDefault(size = 20) Pageable pageable) {
+        return adminOperationsService.listThemeProfiles(pageable);
+    }
+
+    @PostMapping("/theme-profiles")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ThemeProfile createThemeProfile(@Valid @RequestBody ThemeProfileDTO request) {
+        return adminOperationsService.createThemeProfile(request);
+    }
+
+    @PutMapping("/theme-profiles/{id}")
+    public ThemeProfile updateThemeProfile(
+            @PathVariable Long id,
+            @Valid @RequestBody ThemeProfileDTO request) {
+        return adminOperationsService.updateThemeProfile(id, request);
+    }
+
+    @DeleteMapping("/theme-profiles/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteThemeProfile(@PathVariable Long id) {
+        adminOperationsService.deleteThemeProfile(id);
     }
 
     @GetMapping("/notifications")
