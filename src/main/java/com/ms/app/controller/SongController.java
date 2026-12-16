@@ -1,5 +1,6 @@
 package com.ms.app.controller;
 
+import com.ms.app.dto.SongDTO;
 import com.ms.app.dto.SongUploadDTO;
 import com.ms.app.model.Song;
 import com.ms.app.model.User;
@@ -47,30 +48,55 @@ public class SongController {
         }
     }
     @GetMapping
-    public Page<Song> all(
+    public Page<SongDTO> all(
             @RequestParam(required = false) String query,
             @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return service.findAll(query, pageable);
+        return service.findAll(query, pageable).map(this::toDTO);
     }
     @GetMapping("/{id}")
-    public Song get(@PathVariable Long id) {
-        return service.findById(id);
+    public SongDTO get(@PathVariable Long id) {
+        return toDTO(service.findById(id));
     }
     @GetMapping("/user_id/{userId}")
-    public Page<Song> getByUserId(@PathVariable Long userId, Pageable pageable) {
-        return service.findByUserId(userId, pageable);
+    public Page<SongDTO> getByUserId(@PathVariable Long userId, Pageable pageable) {
+        return service.findByUserId(userId, pageable).map(this::toDTO);
     }
     @GetMapping("/user/{username}")
-    public Page<Song> getByUsername(@PathVariable String username, Pageable pageable) {
-        return service.findByUsername(username, pageable);
+    public Page<SongDTO> getByUsername(@PathVariable String username, Pageable pageable) {
+        return service.findByUsername(username, pageable).map(this::toDTO);
     }
     @GetMapping("/genre/{id}")
-    public Page<Song> getByGenreId(@PathVariable Long id, Pageable pageable)
-    {
-        return service.findByGenreId(id, pageable);
+    public Page<SongDTO> getByGenreId(@PathVariable Long id, Pageable pageable) {
+        return service.findByGenreId(id, pageable).map(this::toDTO);
     }
     @GetMapping("/artist/{id}")
-    public Page<Song> getByArtistId(@PathVariable Long id, Pageable pageable) {
-        return service.findByArtistId(id, pageable);
+    public Page<SongDTO> getByArtistId(@PathVariable Long id, Pageable pageable) {
+        return service.findByArtistId(id, pageable).map(this::toDTO);
+    }
+
+    private SongDTO toDTO(Song song) {
+        SongDTO dto = new SongDTO();
+        dto.setId(song.getId());
+        dto.setTitle(song.getTitle());
+        dto.setDescription(song.getDescription());
+        dto.setFileUrl(song.getFileUrl());
+        dto.setCoverUrl(song.getCoverUrl());
+        dto.setDuration(song.getDuration());
+        dto.setStatus(song.getStatus());
+        dto.setPublic(song.isPublic());
+        dto.setCreatedAt(song.getCreatedAt());
+        if (song.getUser() != null) {
+            dto.setUserId(song.getUser().getId());
+            dto.setUploaderUsername(song.getUser().getUsername());
+        }
+        if (song.getArtist() != null) {
+            dto.setArtistId(song.getArtist().getId());
+            dto.setArtistName(song.getArtist().getName());
+        }
+        if (song.getGenre() != null) {
+            dto.setGenreId(song.getGenre().getId());
+            dto.setGenreName(song.getGenre().getName());
+        }
+        return dto;
     }
 }

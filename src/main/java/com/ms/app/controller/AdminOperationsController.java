@@ -98,55 +98,7 @@ public class AdminOperationsController {
         adminOperationsService.deleteLanguage(code);
     }
 
-    @GetMapping("/theme-colors")
-    public Page<ThemeColor> listThemeColors(
-            @PageableDefault(sort = "id") Pageable pageable) {
-        return adminOperationsService.listThemeColors(pageable);
-    }
-
-    @PutMapping("/theme-colors/{colorKey}")
-    public ThemeColor updateThemeColor(
-            @PathVariable String colorKey,
-            @Valid @RequestBody ThemeColorDTO request) {
-        return adminOperationsService.updateThemeColor(colorKey, request);
-    }
-
-    @PostMapping("/theme-colors")
-    @ResponseStatus(HttpStatus.CREATED)
-    public ThemeColor createThemeColor(@Valid @RequestBody ThemeColorDTO request) {
-        return adminOperationsService.createThemeColor(request);
-    }
-
-    @DeleteMapping("/theme-colors/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteThemeColor(@PathVariable Long id) {
-        adminOperationsService.deleteThemeColor(id);
-    }
-
-    @GetMapping("/theme-profiles")
-    public Page<ThemeProfile> listThemeProfiles(
-            @PageableDefault(size = 20) Pageable pageable) {
-        return adminOperationsService.listThemeProfiles(pageable);
-    }
-
-    @PostMapping("/theme-profiles")
-    @ResponseStatus(HttpStatus.CREATED)
-    public ThemeProfile createThemeProfile(@Valid @RequestBody ThemeProfileDTO request) {
-        return adminOperationsService.createThemeProfile(request);
-    }
-
-    @PutMapping("/theme-profiles/{id}")
-    public ThemeProfile updateThemeProfile(
-            @PathVariable Long id,
-            @Valid @RequestBody ThemeProfileDTO request) {
-        return adminOperationsService.updateThemeProfile(id, request);
-    }
-
-    @DeleteMapping("/theme-profiles/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteThemeProfile(@PathVariable Long id) {
-        adminOperationsService.deleteThemeProfile(id);
-    }
+    // Theme color and theme profile endpoints temporarily disabled.
 
     @GetMapping("/notifications")
     public Page<NotificationBroadcastDTO> listNotificationCampaigns(

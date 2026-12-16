@@ -1,19 +1,19 @@
 package com.ms.app.dto;
 
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
-import org.hibernate.validator.constraints.UniqueElements;
 
 @Getter
 @Setter
 public class ArtistDTO {
-
     private Long id;
-    @NotEmpty(message = "Name is required")
-    @Max(value = 20, message = "Name must be less than 100 characters")
+
+    @NotBlank(message = "Name is required")
+    @Size(max = 100, message = "Name must be at most 100 characters")
     private String name;
+
     private String bio;
     private String avatarUrl;
 }

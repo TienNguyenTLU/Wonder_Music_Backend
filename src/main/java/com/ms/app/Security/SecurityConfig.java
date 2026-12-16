@@ -1,20 +1,23 @@
 package com.ms.app.Security;
 
-import com.ms.app.Security.JwtAuthenticationFilter;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -23,10 +26,14 @@ import java.util.Arrays;
 import java.util.List;
 
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtFilter;
     private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
+
+    @Value("${app.frontend-url:http://localhost:3000}")
+    private String frontendUrl;
 
     public SecurityConfig(JwtAuthenticationFilter jwtFilter,
                           OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler) {
@@ -36,20 +43,39 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http.cors(cors -> cors.configurationSource(corsConfigurationSource()));
-        http.csrf(csrf -> csrf.disable())
+        http
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
+                        // CORS preflight
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                        // Public auth & OAuth2 endpoints
                         .requestMatchers("/auth/**", "/oauth2/**", "/login/oauth2/**").permitAll()
+
+                        // Public site config
                         .requestMatchers(HttpMethod.GET, "/api/banners/active").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/config/theme", "/api/config/theme-profiles").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/songs", "/api/songs/**").permitAll()
+
+                        // Public catalog read endpoints
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/artists", "/api/artists/*",
+                                "/api/genres", "/api/genres/*"
+                        ).permitAll()
+
+                        // Private user song endpoints MUST be authenticated (before public /api/songs/*)
+                        .requestMatchers(HttpMethod.GET, "/api/songs/user/**", "/api/songs/user_id/**").authenticated()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/songs", "/api/songs/*",
+                                "/api/songs/genre/*", "/api/songs/artist/*"
+                        ).permitAll()
+
+                        // Admin-only endpoints
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/artists", "/api/artists/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/artists", "/api/artists/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/artists", "/api/artists/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/genres", "/api/genres/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/genres", "/api/genres/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/genres", "/api/genres/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/artists/**", "/api/genres/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/artists/**", "/api/genres/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/artists/**", "/api/genres/**").hasRole("ADMIN")
+
+                        // All other API endpoints require authentication
                         .anyRequest().authenticated()
                 )
                 .oauth2Login(oauth2 -> oauth2
@@ -60,12 +86,22 @@ public class SecurityConfig {
                                 new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                                 new AntPathRequestMatcher("/api/**")
                         )
+                        .accessDeniedHandler(apiAccessDeniedHandler())
                 )
-                .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+                .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED));
 
         http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    @Bean
+    public AccessDeniedHandler apiAccessDeniedHandler() {
+        return (request, response, accessDeniedException) -> {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            response.setContentType("application/json");
+            response.getWriter().write("{\"message\":\"Access denied\"}");
+        };
     }
 
     @Bean
@@ -78,23 +114,15 @@ public class SecurityConfig {
             throws Exception {
         return config.getAuthenticationManager();
     }
+
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-
-        // 1. Cho phép Frontend (NextJS chạy port 3000)
-        configuration.setAllowedOrigins(List.of("http://localhost:3000"));
-
-        // 2. Cho phép các method
+        configuration.setAllowedOrigins(List.of(frontendUrl));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-
-        // 3. Cho phép các header (Authorization, Content-Type...)
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "x-auth-token"));
-
-        // 4. Cho phép gửi cookie/credential (nếu cần)
         configuration.setAllowCredentials(true);
 
-        // 5. Áp dụng cho tất cả đường dẫn
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
