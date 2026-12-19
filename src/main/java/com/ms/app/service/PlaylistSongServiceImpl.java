@@ -1,5 +1,6 @@
 package com.ms.app.service;
 import com.ms.app.dto.PlaylistSongDTO;
+import com.ms.app.dto.PlayListSongResponse;
 import com.ms.app.model.Playlist;
 import com.ms.app.model.PlaylistSong;
 import com.ms.app.model.Song;
@@ -32,7 +33,8 @@ public class PlaylistSongServiceImpl implements PlaylistSongService {
     }
 
     @Override
-    public PlaylistSong addSong(PlaylistSongDTO ps, User requester) {
+    @Transactional
+    public PlayListSongResponse addSong(PlaylistSongDTO ps, User requester) {
         PlaylistSong playlistSong = new PlaylistSong();
         playlistSong.setAddedAt(LocalDateTime.now());
         Playlist playlist = findPlaylist(ps.getPlaylistId());
@@ -44,7 +46,7 @@ public class PlaylistSongServiceImpl implements PlaylistSongService {
         playlistSong.setPosition(repo.findFirstByPlaylistIdOrderByPositionDesc(playlist.getId())
                 .map(item -> item.getPosition() + 1)
                 .orElse(0));
-        return repo.save(playlistSong);
+        return PlayListSongResponse.fromEntity(repo.save(playlistSong));
     }
 
     @Override
@@ -61,12 +63,12 @@ public class PlaylistSongServiceImpl implements PlaylistSongService {
     }
     @Override
     @Transactional(readOnly = true)
-    public Page<PlaylistSong> findByPlaylist(Long id, User requester, Pageable pageable) {
+    public Page<PlayListSongResponse> findByPlaylist(Long id, User requester, Pageable pageable) {
         Playlist playlist = findPlaylist(id);
         if (!Boolean.TRUE.equals(playlist.getIsPublic()) && !isOwnerOrAdmin(playlist, requester)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Playlist not found");
         }
-        return repo.findByPlaylistId(id, pageable);
+        return repo.findByPlaylistId(id, pageable).map(PlayListSongResponse::fromEntity);
     }
 
     private Playlist findPlaylist(Long id) {

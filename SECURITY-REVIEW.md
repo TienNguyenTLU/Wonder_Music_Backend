@@ -14,7 +14,7 @@ Scope: static review of `Wonder_Music_Backend` and `Wonder_Music_Frontend`. No l
 
 | # | Severity | File | Lines | Vulnerability | Confidence |
 |---|----------|------|-------|---------------|------------|
-| 1 | 🟠 HIGH | `src/main/resources/application.properties`; `src/main/resources/application-dev.properties` | 2, 15, 21-22; 14, 18-19 | The `dev` profile is enabled by default for local development and enables SQL and DEBUG logs. Keep this configuration out of production. | 10/10 |
+| 1 | 🟠 HIGH | `src/main/resources/application.yaml`; `src/main/resources/application-dev.yaml` | 2, 15, 21-22; 14, 18-19 | The `dev` profile is enabled by default for local development and enables SQL and DEBUG logs. Keep this configuration out of production. | 10/10 |
 | 2 | 🟡 MEDIUM | `src/main/java/com/ms/app/Security/JwtService.java`; `src/main/java/com/ms/app/service/AuthService.java` | 26; 58, 68 | Access tokens remain valid for 240 hours and there is no refresh-token or server-side revocation flow, so a stolen token remains usable until expiry. | 9/10 |
 
 The `dev` profile was re-enabled at the user's request for this development environment. Do not deploy with it active. Reducing token lifetime or adding revocation/refresh changes session behavior and was not done without an explicit decision. Rotate any credentials that may have been exposed before they were moved to environment variables.

@@ -43,3 +43,5 @@ build/
 application-secret.properties
 application-dev.properties
 application-local.properties
+application-dev.yaml
+application-local.yaml

@@ -1,7 +1,7 @@
 package com.ms.app.controller;
 
 import com.ms.app.dto.PlaylistSongDTO;
-import com.ms.app.model.PlaylistSong;
+import com.ms.app.dto.PlayListSongResponse;
 import com.ms.app.model.User;
 import com.ms.app.service.PlaylistSongService;
 import org.springframework.data.domain.Page;
@@ -22,7 +22,7 @@ public class PlaylistSongController {
     }
 
     @PostMapping
-    public PlaylistSong add(@RequestBody PlaylistSongDTO ps, @AuthenticationPrincipal User requester) {
+    public PlayListSongResponse add(@RequestBody PlaylistSongDTO ps, @AuthenticationPrincipal User requester) {
         return service.addSong(ps, requester);
     }
 
@@ -37,7 +37,7 @@ public class PlaylistSongController {
     }
 
     @GetMapping("/playlist/{id}")
-    public Page<PlaylistSong> getByPlaylist(
+    public Page<PlayListSongResponse> getByPlaylist(
             @PathVariable Long id,
             @AuthenticationPrincipal User requester,
             @PageableDefault(sort = "position", direction = Sort.Direction.ASC) Pageable pageable) {

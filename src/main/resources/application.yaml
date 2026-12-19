@@ -1,0 +1,72 @@
+server:
+  port: 8080
+
+spring:
+  profiles:
+    active: dev
+  application:
+    name: musicapp
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/music_app}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+  flyway:
+    baseline-on-migrate: true
+    baseline-version: 0
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 115MB
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:}
+            client-secret: ${GOOGLE_CLIENT_SECRET:}
+            redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/login/oauth2/code/google}
+            scope:
+              - openid
+              - profile
+              - email
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.springframework.web: DEBUG
+
+app:
+  seed:
+    user:
+      username: ${SEED_USER_USERNAME:demo}
+      email: ${SEED_USER_EMAIL:demo@wondermusic.local}
+      password: ${SEED_USER_PASSWORD}
+    admin:
+      username: ${SEED_ADMIN_USERNAME:admin}
+      email: ${SEED_ADMIN_EMAIL:admin@wondermusic.local}
+      password: ${SEED_ADMIN_PASSWORD}
+  oauth2:
+    redirect-uri: ${OAUTH2_REDIRECT_URI:http://localhost:3000/oauth2/callback}
+
+cloudinary:
+  cloud-name: ${CLOUDINARY_CLOUD_NAME}
+  api-key: ${CLOUDINARY_API_KEY}
+  api-secret: ${CLOUDINARY_API_SECRET}
+
+application:
+  security:
+    jwt:
+      secret-key: ${JWT_SECRET}
