@@ -7,6 +7,7 @@ import java.util.List;
 @Getter
 @Setter
 public class UserDTO {
+    private Long id;
     private String email;
     private String avatarUrl;
     private String displayname;

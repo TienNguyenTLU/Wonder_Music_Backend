@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 @Getter
 @Setter
@@ -21,6 +22,7 @@ public class SongReviewDTO {
     private String moderationReason;
     private String moderationNote;
     private LocalDateTime createdAt;
+    private LocalDate releaseDate;
     private String artistName;
     private Long uploaderId;
     private String uploaderName;

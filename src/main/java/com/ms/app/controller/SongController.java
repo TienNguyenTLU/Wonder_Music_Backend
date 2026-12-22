@@ -2,8 +2,10 @@ package com.ms.app.controller;
 
 import com.ms.app.dto.SongDTO;
 import com.ms.app.dto.SongUploadDTO;
+import com.ms.app.dto.SongRatingDTO;
 import com.ms.app.model.Song;
 import com.ms.app.model.User;
+import com.ms.app.service.SongRatingService;
 import com.ms.app.service.SongService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -22,8 +24,10 @@ import java.io.IOException;
 @RequestMapping("/api/songs")
 public class SongController {
     private final SongService service;
-    public SongController(SongService service) {
+    private final SongRatingService ratingService;
+    public SongController(SongService service, SongRatingService ratingService) {
         this.service = service;
+        this.ratingService = ratingService;
     }
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Song> create(
@@ -50,12 +54,21 @@ public class SongController {
     @GetMapping
     public Page<SongDTO> all(
             @RequestParam(required = false) String query,
-            @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(sort = "releaseDate", direction = Sort.Direction.DESC) Pageable pageable) {
         return service.findAll(query, pageable).map(this::toDTO);
     }
     @GetMapping("/{id}")
     public SongDTO get(@PathVariable Long id) {
         return toDTO(service.findById(id));
+    }
+    @GetMapping("/{id}/rating")
+    public SongRatingDTO getRating(@PathVariable Long id, @AuthenticationPrincipal User requester) {
+        return ratingService.getRating(id, requester);
+    }
+    @PutMapping("/{id}/rating")
+    public SongRatingDTO rate(@PathVariable Long id, @RequestBody SongRatingRequest request,
+                              @AuthenticationPrincipal User requester) {
+        return ratingService.rate(id, request.rating(), requester);
     }
     @GetMapping("/user_id/{userId}")
     public Page<SongDTO> getByUserId(@PathVariable Long userId, Pageable pageable) {
@@ -85,6 +98,7 @@ public class SongController {
         dto.setStatus(song.getStatus());
         dto.setPublic(song.isPublic());
         dto.setCreatedAt(song.getCreatedAt());
+        dto.setReleaseDate(song.getReleaseDate());
         if (song.getUser() != null) {
             dto.setUserId(song.getUser().getId());
             dto.setUploaderUsername(song.getUser().getUsername());
@@ -99,4 +113,6 @@ public class SongController {
         }
         return dto;
     }
+
+    public record SongRatingRequest(Integer rating) {}
 }

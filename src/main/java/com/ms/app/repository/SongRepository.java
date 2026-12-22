@@ -26,6 +26,10 @@ public interface SongRepository extends JpaRepository<Song, Long> {
 
     Page<Song> findByStatusAndIsPublicTrueAndDeletedAtIsNull(String status, Pageable pageable);
 
+    @Query("select s from Song s where s.status = 'ACTIVE' and s.isPublic = true and s.deletedAt is null " +
+            "order by s.releaseDate desc nulls last, s.createdAt desc")
+    Page<Song> findPublicOrderedByReleaseDate(Pageable pageable);
+
     @Query("""
             select distinct s from Song s
             left join s.songArtists sa
@@ -33,6 +37,7 @@ public interface SongRepository extends JpaRepository<Song, Long> {
             where s.status = 'ACTIVE' and s.isPublic = true and s.deletedAt is null
               and (:query = '' or lower(s.title) like lower(concat('%', :query, '%'))
                    or lower(artist.name) like lower(concat('%', :query, '%')))
+            order by s.releaseDate desc nulls last, s.createdAt desc
             """)
     Page<Song> findPublicMatching(@Param("query") String query, Pageable pageable);
 
@@ -40,10 +45,10 @@ public interface SongRepository extends JpaRepository<Song, Long> {
 
     Page<Song> findByUserIdAndDeletedAtIsNull(Long userId, Pageable pageable);
 
-    @Query("select distinct s from Song s join s.songArtists sa where sa.artist.id = :artistId and s.status = 'ACTIVE' and s.isPublic = true and s.deletedAt is null")
+    @Query("select distinct s from Song s join s.songArtists sa where sa.artist.id = :artistId and s.status = 'ACTIVE' and s.isPublic = true and s.deletedAt is null order by s.releaseDate desc nulls last, s.createdAt desc")
     Page<Song> findPublicByArtistId(@Param("artistId") Long artistId, Pageable pageable);
 
-    @Query("select distinct s from Song s join s.songGenres sg where sg.genre.id = :genreId and s.status = 'ACTIVE' and s.isPublic = true and s.deletedAt is null")
+    @Query("select distinct s from Song s join s.songGenres sg where sg.genre.id = :genreId and s.status = 'ACTIVE' and s.isPublic = true and s.deletedAt is null order by s.releaseDate desc nulls last, s.createdAt desc")
     Page<Song> findPublicByGenreId(@Param("genreId") Long genreId, Pageable pageable);
 
     Page<Song> findByStatusAndDeletedAtIsNull(String status, Pageable pageable);

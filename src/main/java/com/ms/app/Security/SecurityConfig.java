@@ -59,12 +59,16 @@ public class SecurityConfig {
                         // Public catalog read endpoints
                         .requestMatchers(HttpMethod.GET,
                                 "/api/artists", "/api/artists/*",
+                                "/api/artists/*/albums",
+                                "/api/albums", "/api/albums/*/rating",
+                                "/api/playlists/*/rating",
                                 "/api/genres", "/api/genres/*"
                         ).permitAll()
 
                         // Private user song endpoints MUST be authenticated (before public /api/songs/*)
                         .requestMatchers(HttpMethod.GET, "/api/songs/user/**", "/api/songs/user_id/**").authenticated()
                         .requestMatchers(HttpMethod.GET,
+                                "/api/songs/*/rating",
                                 "/api/songs", "/api/songs/*",
                                 "/api/songs/genre/*", "/api/songs/artist/*"
                         ).permitAll()

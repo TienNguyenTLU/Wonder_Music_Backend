@@ -212,6 +212,7 @@ public class SongModerationService {
         dto.setModerationReason(song.getModerationReason());
         dto.setModerationNote(song.getModerationNote());
         dto.setCreatedAt(song.getCreatedAt());
+        dto.setReleaseDate(song.getReleaseDate());
         dto.setArtistName(song.getArtist() == null ? null : song.getArtist().getName());
         if (song.getUser() != null) {
             dto.setUploaderId(song.getUser().getId());

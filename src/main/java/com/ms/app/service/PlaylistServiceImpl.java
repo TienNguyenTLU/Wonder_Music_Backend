@@ -53,7 +53,8 @@ public class PlaylistServiceImpl implements PlaylistService {
         Playlist old = findPlaylist(id);
         requireOwnerOrAdmin(old, requester);
         old.setName(playlist.getName());
-        old.setDescription(playlist.getDescription());
+        old.setDescription(playlist.getDescription() == null || playlist.getDescription().isBlank()
+                ? null : playlist.getDescription().trim());
         Long userId = old.getUser().getId();
         if (coverFile != null && !coverFile.isEmpty()) {
             old.setCoverUrl(uploadPlaylistImage(coverFile, userId, false));

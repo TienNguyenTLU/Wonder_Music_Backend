@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 @Getter
 @Setter
@@ -30,6 +31,7 @@ public class SongDTO {
     private boolean isPublic;
 
     private LocalDateTime createdAt;
+    private LocalDate releaseDate;
 
     private Long userId;
     private String uploaderUsername;

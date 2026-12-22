@@ -6,6 +6,8 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDate;
+
 @Getter
 @Setter
 public class SongUploadDTO {
@@ -15,6 +17,8 @@ public class SongUploadDTO {
 
     @Size(max = 2000)
     private String description;
+
+    private LocalDate releaseDate;
 
     private Long artistId;
 

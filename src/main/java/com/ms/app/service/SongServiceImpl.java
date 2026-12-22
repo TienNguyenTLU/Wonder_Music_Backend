@@ -21,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -62,6 +63,7 @@ public class SongServiceImpl implements SongService {
         song.setStatus("PENDING");
         song.setPublic(Boolean.TRUE.equals(dto.getIsPublic()));
         song.setCreatedAt(LocalDateTime.now());
+        song.setReleaseDate(dto.getReleaseDate() == null ? LocalDate.now() : dto.getReleaseDate());
         song.setUpdatedAt(LocalDateTime.now());
         song.setDuration(0);
 
@@ -169,7 +171,7 @@ public class SongServiceImpl implements SongService {
     public Page<Song> findAll(String query, Pageable pageable) {
         String normalizedQuery = query == null ? "" : query.trim();
         Page<Song> page = normalizedQuery.isEmpty()
-                ? songRepo.findByStatusAndIsPublicTrueAndDeletedAtIsNull("ACTIVE", pageable)
+                ? songRepo.findPublicOrderedByReleaseDate(pageable)
                 : songRepo.findPublicMatching(normalizedQuery, pageable);
         page.getContent().forEach(song -> {
             song.getArtist();
