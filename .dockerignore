@@ -1,0 +1,14 @@
+.git
+.idea
+.vscode
+target
+.mvn
+mvnw
+mvnw.cmd
+*.iml
+*.log
+.env
+.env.*
+src/main/resources/application-dev.yaml
+src/main/resources/application-local.yaml
+src/main/resources/application-secret.properties
